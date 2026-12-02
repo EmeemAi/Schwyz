@@ -282,7 +282,7 @@
 
                 const CODIGO_REGEX = /^(\d{6}-[A-Z]{2}-\d{4,6}|IC-\d{4}-\d{3,6})$/;
                 if (!CODIGO_REGEX.test(cleanData.codigo)) {
-                    setFormError('Formato de código inválido. Debe ser AAAAMM-XX-NNNNN o IC-AAAA-NNN (tal como figura en la etiqueta).');
+                    setFormError('Formato de código inválido. Usá el formato 000000-XX-00000 o IC-0000-000 (con guiones).');
                     return;
                 }
 
@@ -442,16 +442,17 @@
                                                         autoComplete="new-password"
                                                         required
                                                         pattern="(\d{6}-[A-Za-z]{2}-\d{4,6}|[Ii][Cc]-\d{4}-\d{3,6})"
-                                                        title="Formato válido: AAAAMM-XX-NNNNN o IC-AAAA-NNN (tal como figura en la etiqueta)"
+                                                        title="Formatos admitidos: 000000-XX-00000 o IC-0000-000"
                                                         value={formData.codigo}
                                                         onChange={handleInputChange}
                                                         className="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white text-lg font-mono tracking-wider placeholder-white/20 focus:outline-none focus:border-[#FFC700] focus:ring-4 focus:ring-[#FFC700]/10 transition-all text-center invalid:border-red-500/50 invalid:text-red-200"
                                                         placeholder="Código según etiqueta"
                                                     />
-                                                    <div className="mt-3 flex gap-3 items-start bg-[#FFC700]/5 p-2 rounded border border-[#FFC700]/10">
-                                                        <span className="text-lg">📌</span>
+                                                    <div className="mt-3 flex gap-3 items-start bg-[#FFC700]/5 p-2.5 rounded border border-[#FFC700]/10">
+                                                        <span className="text-base leading-none mt-0.5">📌</span>
                                                         <p className="text-xs text-gray-400 leading-relaxed">
-                                                            Ingresá el código tal como figura en la etiqueta pegada al instrumento.
+                                                            Ingresá el código tal como figura en la etiqueta.<br/>
+                                                            <span className="text-[#FFC700]/90 font-mono">Formatos admitidos: 000000-XX-00000 o IC-0000-000</span>
                                                         </p>
                                                     </div>
                                                 </div>

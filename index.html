@@ -157,9 +157,9 @@
         const Logo = ({ className = '', size = 'lg' }) => {
             const [hasError, setHasError] = useState(false);
             const sizes = {
-                sm: 'h-8 sm:h-9',
-                md: 'h-10 sm:h-11',
-                lg: 'h-12 sm:h-14',
+                sm: 'h-9 sm:h-10',
+                md: 'h-12 sm:h-14',
+                lg: 'h-14 sm:h-16',
             };
 
             return (
@@ -167,15 +167,13 @@
                     {hasError ? (
                         <span className="text-white font-extrabold tracking-tight text-3xl sm:text-4xl">SCHWYZ</span>
                     ) : (
-                        <div className="bg-white px-5 py-2 rounded-2xl shadow-xl border border-white/20 inline-flex items-center justify-center">
-                            <img 
-                                src="logo.png" 
-                                alt="SCHWYZ" 
-                                className={`${sizes[size]} w-auto object-contain max-w-[220px]`}
-                                referrerPolicy="no-referrer"
-                                onError={() => setHasError(true)}
-                            />
-                        </div>
+                        <img 
+                            src="logo.svg" 
+                            alt="SCHWYZ" 
+                            className={`${sizes[size]} w-auto object-contain max-w-[240px] drop-shadow-[0_4px_12px_rgba(0,0,0,0.25)]`}
+                            referrerPolicy="no-referrer"
+                            onError={() => setHasError(true)}
+                        />
                     )}
                 </div>
             );
@@ -248,6 +246,7 @@
         function App() {
             const [currentView, setCurrentView] = useState('menu');
             const [isLoading, setIsLoading] = useState(false);
+            const [formError, setFormError] = useState('');
             const [formData, setFormData] = useState({
                 empresa: '',
                 contacto: '',
@@ -264,18 +263,39 @@
                 if (name === 'codigo') {
                     value = value.toUpperCase().replace(/\s+/g, '');
                 }
+                if (formError) setFormError('');
                 setFormData(prev => ({ ...prev, [name]: value }));
             };
 
             const handleSubmit = async (e) => {
                 e.preventDefault();
+
+                const cleanData = {
+                    empresa: formData.empresa.trim(),
+                    contacto: formData.contacto.trim(),
+                    email: formData.email.trim(),
+                    codigo: formData.codigo.trim().toUpperCase()
+                };
+
+                if (!cleanData.empresa || !cleanData.contacto || !cleanData.email || !cleanData.codigo) {
+                    setFormError('Por favor, completá todos los campos obligatorios antes de enviar.');
+                    return;
+                }
+
+                const CODIGO_REGEX = /^(\d{6}-[A-Z]{2}-\d{4,6}|IC-\d{4}-\d{3,6})$/;
+                if (!CODIGO_REGEX.test(cleanData.codigo)) {
+                    setFormError('Formato de código inválido. Debe ser AAAAMM-XX-NNNNN o IC-AAAA-NNN (tal como figura en la etiqueta).');
+                    return;
+                }
+
+                setFormError('');
                 setIsLoading(true);
 
                 const timestamp = new Date().toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' });
                 
                 // LOG DE CONSOLA: Útil para depuración rápida en el navegador (F12)
                 console.log(`%c [LOG] Iniciando envío de solicitud - ${timestamp} `, 'background: #002654; color: #FFC700; font-weight: bold;');
-                console.log('[LOG] Datos capturados:', formData);
+                console.log('[LOG] Datos capturados:', cleanData);
 
                 try {
                     // Enviamos los datos incluyendo el timestamp para el historial
@@ -283,7 +303,7 @@
                         method: 'POST',
                         mode: 'no-cors', 
                         body: JSON.stringify({
-                            ...formData,
+                            ...cleanData,
                             timestamp: timestamp,
                             tipo_evento: 'SOLICITUD_CERTIFICADO'
                         })
@@ -301,6 +321,7 @@
 
             const resetApp = () => {
                 setFormData({ empresa: '', contacto: '', email: '', codigo: '' });
+                setFormError('');
                 setCurrentView('menu');
             };
 
@@ -322,7 +343,7 @@
 
                             <header className={`flex flex-col items-center gap-0 text-center transition-all duration-500 ${currentView === 'menu' ? 'mb-8' : 'mb-6'}`}>
                                 <Logo size={currentView === 'menu' ? 'lg' : 'md'} />
-                                <div className="h-px w-12 bg-[#FFC700]/50 mt-0 mb-1"></div>
+                                <div className="h-px w-12 bg-[#FFC700]/50 mt-3 mb-2"></div>
                                 <p className="text-gray-300 text-xs sm:text-sm tracking-[0.3em] uppercase font-medium opacity-80">
                                     Soluciones Integrales
                                 </p>
@@ -376,18 +397,19 @@
                                         <FormInput 
                                             id="input-empresa"
                                             iconName="building-2"
-                                            label="Empresa"
+                                            label="Empresa *"
                                             name="empresa"
                                             autoComplete="nope"
+                                            required
                                             value={formData.empresa}
                                             onChange={handleInputChange}
-                                            placeholder="Nombre de la empresa"
+                                            placeholder="Nombre de la empresa o Particular"
                                         />
 
                                         <FormInput 
                                             id="input-contacto"
                                             iconName="user"
-                                            label="Nombre de contacto"
+                                            label="Nombre de contacto *"
                                             name="contacto"
                                             autoComplete="nope"
                                             required
@@ -399,7 +421,7 @@
                                         <FormInput 
                                             id="input-email"
                                             iconName="mail"
-                                            label="Correo electrónico"
+                                            label="Correo electrónico *"
                                             type="email"
                                             name="email"
                                             autoComplete="nope"
@@ -413,7 +435,7 @@
                                             <div className="relative group p-1 bg-gradient-to-r from-[#FFC700]/20 via-white/5 to-[#FFC700]/20 rounded-2xl transition-all duration-500 focus-within:shadow-[0_0_25px_rgba(255,199,0,0.15)]">
                                                 <div className="bg-[#0a1e36] rounded-xl p-4 border border-[#FFC700]/20">
                                                     <label htmlFor="input-tag-id" className="text-xs font-semibold text-[#FFC700] mb-2 block uppercase tracking-wide flex items-center gap-2 group-focus-within:translate-x-1 transition-transform duration-300">
-                                                        <Icon name="barcode" className="w-4 h-4 group-focus-within:animate-pulse" /> Código de etiqueta
+                                                        <Icon name="barcode" className="w-4 h-4 group-focus-within:animate-pulse" /> Código de etiqueta *
                                                     </label>
                                                     <input 
                                                         id="input-tag-id"
@@ -421,8 +443,8 @@
                                                         name="codigo"
                                                         autoComplete="new-password"
                                                         required
-                                                        pattern="[a-zA-Z0-9-]{4,25}"
-                                                        title="Ingresá el código tal como figura en la etiqueta del instrumento"
+                                                        pattern="(\d{6}-[A-Za-z]{2}-\d{4,6}|[Ii][Cc]-\d{4}-\d{3,6})"
+                                                        title="Formato válido: AAAAMM-XX-NNNNN o IC-AAAA-NNN (tal como figura en la etiqueta)"
                                                         value={formData.codigo}
                                                         onChange={handleInputChange}
                                                         className="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white text-lg font-mono tracking-wider placeholder-white/20 focus:outline-none focus:border-[#FFC700] focus:ring-4 focus:ring-[#FFC700]/10 transition-all text-center invalid:border-red-500/50 invalid:text-red-200"
@@ -437,6 +459,12 @@
                                                 </div>
                                             </div>
                                         </div>
+
+                                        {formError && (
+                                            <div className="bg-red-500/15 border border-red-400/40 text-red-200 text-xs font-medium rounded-xl px-4 py-3 text-center">
+                                                {formError}
+                                            </div>
+                                        )}
 
                                         <button 
                                             type="submit" 
@@ -460,46 +488,18 @@
                             )}
 
                             {currentView === 'success' && (
-                                <div className="text-center animate-fade-in py-2">
-                                    <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-[0_0_30px_rgba(34,197,94,0.4)]">
+                                <div className="text-center animate-fade-in py-6">
+                                    <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-5 shadow-[0_0_30px_rgba(34,197,94,0.4)]">
                                         <Icon name="check-circle" className="w-10 h-10 text-white" />
                                     </div>
-                                    <h2 className="text-2xl font-bold mb-2 text-white">¡Solicitud Enviada!</h2>
-                                    <p className="text-gray-300 mb-6 max-w-xs mx-auto text-xs sm:text-sm leading-relaxed">
+                                    <h2 className="text-2xl font-bold mb-3 text-white">¡Solicitud Enviada!</h2>
+                                    <p className="text-gray-300 mb-8 max-w-xs mx-auto text-sm leading-relaxed">
                                         Hemos recibido tu información. El certificado oficial será enviado a tu correo en las próximas 24 horas.
                                     </p>
 
-                                    {/* Gancho B2B: ¿Tenés más equipos para calibrar? */}
-                                    <div className="bg-gradient-to-r from-[#FFC700]/20 via-[#FFC700]/10 to-white/5 border border-[#FFC700]/40 rounded-2xl p-5 text-left mb-6 shadow-xl relative overflow-hidden">
-                                        <div className="flex items-center justify-between mb-2">
-                                            <span className="text-[10px] sm:text-xs font-extrabold text-[#FFC700] uppercase tracking-wider flex items-center gap-1.5">
-                                                <Icon name="sparkles" size={14} /> Beneficio Exclusivo
-                                            </span>
-                                            <span className="bg-[#FFC700] text-[#002654] text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
-                                                10% OFF
-                                            </span>
-                                        </div>
-
-                                        <h3 className="text-base sm:text-lg font-bold text-white mb-1.5 leading-snug">
-                                            ¿Tenés más equipos para calibrar?
-                                        </h3>
-                                        <p className="text-xs text-gray-300 leading-relaxed mb-4">
-                                            Aprovechá un <strong>10% OFF</strong> en la calibración oficial del resto de tus instrumentos.
-                                        </p>
-
-                                        <a 
-                                            href={`presupuesto.html?empresa=${encodeURIComponent(formData.empresa)}&contacto=${encodeURIComponent(formData.contacto)}&email=${encodeURIComponent(formData.email)}`}
-                                            className="w-full bg-[#FFC700] text-[#002654] font-extrabold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 hover:bg-[#ffdb4d] hover:shadow-[0_0_20px_rgba(255,199,0,0.3)] transition-all no-underline text-sm font-sans group shadow-lg"
-                                        >
-                                            <Icon name="calculator" className="w-4 h-4" />
-                                            <span>Cotizar con 10% OFF</span>
-                                            <Icon name="chevron-right" className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                                        </a>
-                                    </div>
-
                                     <button 
                                         onClick={resetApp}
-                                        className="px-6 py-2.5 bg-white/5 border border-white/15 text-gray-400 hover:text-white text-xs font-semibold rounded-full hover:bg-white/10 transition-all"
+                                        className="px-8 py-3 bg-white/10 border border-white/20 text-white font-semibold rounded-full hover:bg-white hover:text-[#002654] transition-all"
                                     >
                                         Volver al inicio
                                     </button>
